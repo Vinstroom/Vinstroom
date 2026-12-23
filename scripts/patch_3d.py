@@ -183,7 +183,7 @@ def replace_footer(root, stats):
             parts += ['<tspan class="fill-weak" dx="18">//</tspan>',
                       f'<tspan class="fill-fg" dx="18" style="font-size: 26px; font-weight: bold;">{value:,}</tspan>',
                       f'<tspan class="fill-weak" dx="8">{label}</tspan>']
-        footer = ET.fromstring(f'<text xmlns="{NS}" x="{WIDTH // 2}" y="{HEIGHT - 20}" text-anchor="middle" '
+        footer = ET.fromstring(f'<text xmlns="{NS}" x="{WIDTH // 2 - 60}" y="{HEIGHT - 20}" text-anchor="middle" '
                                f'style="font-size: 20px;">{"".join(parts)}</text>')
         group.insert(0, footer)
         return
