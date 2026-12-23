@@ -1,53 +1,56 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="VINSTROOM" width="100%" />
+<img src="assets/hero.svg" alt="VINSTROOM in liquid chrome lettering over a cobalt sky, with a chrome-skinned figure looking out through iridescent eyes. Full-stack code, design, image and video generation." width="100%" />
+<img src="assets/ticker.svg" alt="Design systems, image generation, video generation, motion, web, mobile, automation, CRM" width="100%" />
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=20&duration=2600&pause=900&color=FF1E8C&center=true&vCenter=true&width=720&lines=%3E+booting+vinstroom.sys+...+%5BOK%5D;%3E+loading+CRMs%2C+bots+%26+automations+...+%5BOK%5D;%3E+deploying+from+database+to+prod+...+%5BOK%5D;%3E+status%3A+shipping+while+you+sleep_" alt="boot sequence" />
+<h3><code>░▒▓█ ✦ WHAT WE MAKE ✦ █▓▒░</code></h3>
 
-<a href="https://compasssolutions.io"><img src="https://img.shields.io/badge/compasssolutions.io-0a0a0f?style=for-the-badge&logo=googlechrome&logoColor=ff1e8c&labelColor=0a0a0f&color=0a0a0f" alt="Website" /></a>
-<img src="https://img.shields.io/badge/role-full--stack-ff1e8c?style=for-the-badge&labelColor=0a0a0f" alt="Role" />
-<img src="https://img.shields.io/badge/agency-USA-ff1e8c?style=for-the-badge&labelColor=0a0a0f" alt="Agency" />
-<img src="https://img.shields.io/badge/timezone-UTC--3-ff1e8c?style=for-the-badge&labelColor=0a0a0f" alt="Timezone" />
+<img src="assets/lab.svg" alt="Design: identity, interfaces and design systems. Image: AI image generation from noise to final asset. Video: AI clips, loops and motion." width="100%" />
 
-</div>
+<h3><code>░▒▓█ ✦ WHAT WE SHIP ✦ █▓▒░</code></h3>
 
+<img src="assets/systems.svg" alt="Business systems: custom CRMs, invoicing, scheduling and reporting. Mobile: native Android apps in Kotlin. Automation: bots, scrapers and cron jobs. Web: fast multilingual sites. Infra: CI/CD, monitoring and backups." width="100%" />
+
+<h3><code>░▒▓█ ✦ OPEN SOURCE ✦ █▓▒░</code></h3>
+
+<a href="https://github.com/Vinstroom/Swarm-Hub"><img src="assets/card-swarm-hub.svg" alt="Swarm Hub: isolated browser profiles, live transcription and AI chat personas. TypeScript." width="49%" /></a>
+<a href="https://github.com/Vinstroom/LiveNOW"><img src="assets/card-livenow.svg" alt="Live NOW: Android app that blocks distractions and runs your tasks and alarms. Kotlin." width="49%" /></a>
+<a href="https://github.com/Vinstroom/RollerBlades-Rook"><img src="assets/card-rook.svg" alt="RollerBlades Rook: a sliding-puzzle engine where a rook glides until something stops it. Lua." width="49%" /></a>
+<a href="https://github.com/Vinstroom/signal-loom"><img src="assets/card-signal-loom.svg" alt="signal-loom: webhook and event-stream router with retries and delivery logs. TypeScript." width="49%" /></a>
+
+<h3><code>░▒▓█ ✦ STACK ✦ █▓▒░</code></h3>
+
+![TypeScript](https://img.shields.io/badge/TypeScript-E2E8F0?style=flat-square&logo=typescript&logoColor=09090B)
+![JavaScript](https://img.shields.io/badge/JavaScript-E2E8F0?style=flat-square&logo=javascript&logoColor=09090B)
+![Python](https://img.shields.io/badge/Python-E2E8F0?style=flat-square&logo=python&logoColor=09090B)
+![Kotlin](https://img.shields.io/badge/Kotlin-E2E8F0?style=flat-square&logo=kotlin&logoColor=09090B)
+![Bash](https://img.shields.io/badge/Bash-E2E8F0?style=flat-square&logo=gnubash&logoColor=09090B)
 <br/>
-
-<img src="assets/neofetch.svg" alt="neofetch" width="100%" />
-
+![Next.js](https://img.shields.io/badge/Next.js-CCFF00?style=flat-square&logo=nextdotjs&logoColor=09090B)
+![React](https://img.shields.io/badge/React-CCFF00?style=flat-square&logo=react&logoColor=09090B)
+![Tailwind](https://img.shields.io/badge/Tailwind-CCFF00?style=flat-square&logo=tailwindcss&logoColor=09090B)
+![Three.js](https://img.shields.io/badge/Three.js-CCFF00?style=flat-square&logo=threedotjs&logoColor=09090B)
+![Vite](https://img.shields.io/badge/Vite-CCFF00?style=flat-square&logo=vite&logoColor=09090B)
+![Android](https://img.shields.io/badge/Android-CCFF00?style=flat-square&logo=android&logoColor=09090B)
 <br/>
-
-<img src="assets/about.svg" alt="about" width="100%" />
-
+![Node.js](https://img.shields.io/badge/Node.js-66F6FF?style=flat-square&logo=nodedotjs&logoColor=09090B)
+![Express](https://img.shields.io/badge/Express-66F6FF?style=flat-square&logo=express&logoColor=09090B)
+![Prisma](https://img.shields.io/badge/Prisma-66F6FF?style=flat-square&logo=prisma&logoColor=09090B)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-66F6FF?style=flat-square&logo=postgresql&logoColor=09090B)
+![SQLite](https://img.shields.io/badge/SQLite-66F6FF?style=flat-square&logo=sqlite&logoColor=09090B)
+![Supabase](https://img.shields.io/badge/Supabase-66F6FF?style=flat-square&logo=supabase&logoColor=09090B)
 <br/>
+![Nginx](https://img.shields.io/badge/Nginx-FF00AA?style=flat-square&logo=nginx&logoColor=white)
+![PM2](https://img.shields.io/badge/PM2-FF00AA?style=flat-square&logo=pm2&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-FF00AA?style=flat-square&logo=githubactions&logoColor=white)
 
-<h3 align="center"><code>vinstroom@compass:~$ ls ~/stack</code></h3>
+<h3><code>░▒▓█ ✦ SIGNAL ✦ █▓▒░</code></h3>
 
-<div align="center">
-
-<img src="https://skillicons.dev/icons?i=ts,js,py,kotlin,html,css,nextjs,react,vite,tailwind,threejs,nodejs,express,prisma,postgres,sqlite,supabase,androidstudio,nginx,githubactions,git,bash&perline=12&theme=dark" alt="stack" width="88%" />
-
-</div>
-
-<br/>
-
-<img src="profile-3d-contrib/streak.svg" alt="streak" width="100%" />
-
-<h3 align="center"><code>vinstroom@compass:~$ ./contrib --3d</code></h3>
-
-<div align="center">
-
+<img src="profile-3d-contrib/streak.svg" alt="Contribution totals, current streak and longest streak" width="100%" />
 <img src="profile-3d-contrib/profile-vinstroom.svg" alt="3D contribution calendar" width="100%" />
 
-</div>
+<a href="https://compasssolutions.io"><img src="assets/footer.svg" alt="compasssolutions.io. Got something to build? Start there." width="100%" /></a>
 
-<h3 align="center"><code>vinstroom@compass:~$ exit</code></h3>
-
-<div align="center">
-
-<a href="https://compasssolutions.io"><img src="https://img.shields.io/badge/WEBSITE-compasssolutions.io-ff1e8c?style=for-the-badge&labelColor=0a0a0f" alt="Website" /></a>
-<a href="https://github.com/Vinstroom"><img src="https://img.shields.io/badge/GITHUB-Vinstroom-ff1e8c?style=for-the-badge&logo=github&logoColor=white&labelColor=0a0a0f" alt="GitHub" /></a>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0a0a0f,50:4a0026,100:ff1e8c&height=120&section=footer" width="100%" alt="" />
+<sub>The chrome, the lettering and the motion are generated by code. The system behind it: <a href="DESIGN.md">DESIGN.md</a></sub>
 
 </div>

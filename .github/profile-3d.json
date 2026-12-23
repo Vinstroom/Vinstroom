@@ -1,11 +1,11 @@
 {
   "type": "normal",
   "fileName": "profile-vinstroom.svg",
-  "backgroundColor": "#0a0a0f",
-  "foregroundColor": "#e6e6f0",
-  "strongColor": "#ff1e8c",
-  "weakColor": "#6b6b80",
-  "radarColor": "#00f0ff",
+  "backgroundColor": "#09090B",
+  "foregroundColor": "#E2E8F0",
+  "strongColor": "#CCFF00",
+  "weakColor": "#8C97AB",
+  "radarColor": "#FF00AA",
   "growingAnimation": true,
-  "contribColors": ["#1c1c27", "#4a0026", "#b3005e", "#ff1e8c", "#ff5fb0"]
+  "contribColors": ["#20242F", "#1B56B8", "#3F86F5", "#00F0FF", "#CCFF00"]
 }

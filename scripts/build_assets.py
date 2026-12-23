@@ -1,292 +1,296 @@
 #!/usr/bin/env python3
-"""Generate the profile SVGs (ASCII banner + neofetch terminal).
+"""Build every hand-made SVG of the profile into assets/.
 
-Requires: pip install pyfiglet
+Requires: pip install numpy scipy pillow. Run from anywhere: python scripts/build_assets.py [name ...]
 """
-import math
-from html import escape
+import base64
+import io
+import sys
 from pathlib import Path
+from xml.sax.saxutils import escape
 
-import pyfiglet
+import numpy as np
+from PIL import Image
+
+import chrome as c
+from theme import COBALT, CYAN, ELECTRIC, INK, LIME, MAGENTA, SILVER, STAR, STEEL, star, svg
 
 ROOT = Path(__file__).resolve().parent.parent
-ASSETS = ROOT / "assets"
+OUT = ROOT / "assets"
+AVATAR = np.asarray(Image.open(ROOT / "src" / "avatar.jpg").convert("RGB"))
+ALL_FONTS = ("michroma", "mono", "mono-bold", "dot")
 
-BG = "#0a0a0f"
-PINK = "#ff1e8c"
-HOT = "#ff5fb0"
-DEEP = "#b3005e"
-DARK = "#4a0026"
-CYAN = "#00f0ff"
-TEXT = "#c9d1d9"
-DIM = "#6e7681"
-MONO = "'JetBrains Mono','Fira Code',Consolas,Menlo,'DejaVu Sans Mono',monospace"
 
-# Double-line box glyphs drawn as strokes so the art never depends on the viewer's font.
-A, B = 0.32, 0.68
-BOX = {
-    "═": [((0, A), (1, A)), ((0, B), (1, B))],
-    "║": [((A, 0), (A, 1)), ((B, 0), (B, 1))],
-    "╔": [((1, A), (A, A), (A, 1)), ((1, B), (B, B), (B, 1))],
-    "╗": [((0, A), (B, A), (B, 1)), ((0, B), (A, B), (A, 1))],
-    "╚": [((A, 0), (A, B), (1, B)), ((B, 0), (B, A), (1, A))],
-    "╝": [((B, 0), (B, B), (0, B)), ((A, 0), (A, A), (0, A))],
+def rgb(hex_):
+    return np.array([int(hex_[i:i + 2], 16) for i in (1, 3, 5)], float)
+
+
+def uri(array, quality=80, fmt="WEBP"):
+    buf = io.BytesIO()
+    image = Image.fromarray(np.clip(array, 0, 255).astype("uint8"))
+    if fmt == "PNG":
+        image.quantize(8).save(buf, "PNG", optimize=True)
+    else:
+        image.save(buf, "WEBP", quality=quality, alpha_quality=85, method=6)
+    return f"data:image/{fmt.lower()};base64,{base64.b64encode(buf.getvalue()).decode()}"
+
+
+def sprite(name, frames, x, y, w, h, dur, quality=70, inset=0):
+    """Frame-by-frame animation: one tall strip stepped inside a clipped window. Returns (css, markup)."""
+    n, strip = len(frames), np.concatenate(frames)
+    css = (f"@keyframes {name}{{from{{transform:none}}to{{transform:translateY(-{h * n}px)}}}}"
+           f".{name}{{animation:{name} {dur}s steps({n}) infinite}}")
+    return css, (f'<svg x="{x + inset}" y="{y + inset}" width="{w - 2 * inset}" height="{h - 2 * inset}" '
+                 f'viewBox="{inset} {inset} {w - 2 * inset} {h - 2 * inset}"><image class="{name}" width="{w}" height="{h * n}" '
+                 f'preserveAspectRatio="none" href="{uri(strip, quality)}"/></svg>')
+
+
+def dither_sky(w, h, low, high, cell=4, power=1.6):
+    """Flat colour that breaks into 1-bit pixels towards the bottom."""
+    gw, gh = w // cell, h // cell
+    ramp = np.repeat((np.linspace(0, 1, gh) ** power * .8)[:, None], gw, 1)
+    mask = c.dither(ramp)[..., None]
+    return (f'<image width="{w}" height="{h}" preserveAspectRatio="none" style="image-rendering:pixelated" '
+            f'href="{uri(np.where(mask, rgb(high), rgb(low)), fmt="PNG")}"/>')
+
+
+def metal(field, radius, t, outline=7, drop=0, **kw):
+    """Chrome fill + ink outline as RGBA."""
+    body, edge = c.coverage(field)[..., None], c.coverage(field, outline)
+    if drop:
+        edge = np.maximum.reduce([np.roll(edge, i, 0) for i in range(0, drop + 1, 2)])
+    colour = rgb(INK) * (1 - body) + c.shade(c.bevel(field, radius), t, **kw) * body
+    return np.dstack([colour, edge * 255])
+
+
+def eye(x, y, r, delay):
+    rays = "".join(f'<path d="M0 {-r * .30:.1f}L0 {-r * .60:.1f}" transform="rotate({a})"/>' for a in range(0, 360, 12))
+    return (f'<g transform="translate({x:.1f} {y:.1f})"><circle r="{r + 3}" fill="{INK}"/><g class="lid" style="animation-delay:{delay}s">'
+            f'<circle r="{r}" fill="url(#sclera)"/><g class="look"><circle r="{r * .66:.1f}" fill="url(#iris)"/>'
+            f'<g stroke="#dff6ff" stroke-width="1" opacity=".55">{rays}</g><circle r="{r * .25:.1f}" fill="#26060f"/></g>'
+            f'<circle cx="{-r * .34:.1f}" cy="{-r * .38:.1f}" r="{r * .13:.1f}" fill="#fff"/></g></g>')
+
+
+EYE_DEFS = (f'<radialGradient id="iris"><stop offset=".34" stop-color="#e0245a"/><stop offset=".50" stop-color="#4aa3ff"/>'
+            f'<stop offset=".82" stop-color="#2f7bff"/><stop offset="1" stop-color="{MAGENTA}"/></radialGradient>'
+            f'<linearGradient id="sclera" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{CYAN}"/><stop offset=".35" stop-color="#fff"/>'
+            f'<stop offset=".62" stop-color="{LIME}"/><stop offset=".8" stop-color="#ff9a3d"/><stop offset="1" stop-color="{MAGENTA}"/></linearGradient>')
+EYE_CSS = ("@keyframes look{0%,18%,100%{transform:none}22%,40%{transform:translate(-5px,2px)}45%,62%{transform:translate(5px,-2px)}68%,84%{transform:translate(0,4px)}}"
+           ".look{animation:look 7s infinite}@keyframes lid{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.04)}}.lid{animation:lid 5s infinite}")
+
+
+def hero():
+    W, H, S = 1280, 760, .74
+    size = round(1024 * S)
+    ox = W - size
+    alpha = c.cutout(AVATAR)
+    yy, xx = np.mgrid[0:1024, 0:1024]
+    # The arm is cropped by the photo's left edge: let it break into 4px dither instead of a hard cut.
+    alpha = alpha * np.where(xx < 135, c.dither(np.clip((xx - 4) / 130, 0, 1), 5), 1)
+    figure = np.dstack([AVATAR, alpha * 255])
+    P = lambda x, y: (round(ox + x * S, 1), round(y * S, 1))
+
+    cap, ww, wh, frames = 133, W, 268, 16
+    field, eyes, _ = c.word_field("VINSTROOM", ww, wh, cap, 42, 54)
+    strip = [metal(field, cap * .11, i / frames, outline=8, drop=8, seed=4, slick=.95) for i in range(frames)]
+    wy = H - wh - 4
+    css, word = sprite("word", strip, 0, wy, ww, wh, 1.9, 66)
+
+    # Eye crops keep cycling through the spectrum on their own.
+    irises = ""
+    for i, (cx, cy, rx, ry, rot) in enumerate([(479, 301, 104, 66, -36), (251, 471, 37, 41, 0)]):
+        pad = 112 if i == 0 else 46
+        crop = AVATAR[cy - pad:cy + pad, cx - pad:cx + pad]
+        x, y = P(cx, cy)
+        irises += (f'<clipPath id="e{i}"><ellipse cx="{x}" cy="{y}" rx="{rx * S * .92:.1f}" ry="{ry * S * .86:.1f}" transform="rotate({rot} {x} {y})"/></clipPath>'
+                   f'<g clip-path="url(#e{i})"><image class="hue" x="{x - pad * S:.1f}" y="{y - pad * S:.1f}" width="{2 * pad * S:.1f}" height="{2 * pad * S:.1f}" href="{uri(crop, 86)}"/></g>')
+
+    tears = "".join(
+        f'<path class="tear" style="animation-delay:-{d}s" d="M{P(*a)[0]} {P(*a)[1]}L{P(*b)[0]} {P(*b)[1]}"/>'
+        for a, b, d in [((465, 420), (524, 582), 0), ((500, 398), (577, 612), 1.1), ((562, 366), (641, 580), 2.3), ((300, 540), (392, 706), 1.7)])
+    glints = "".join(star(*P(x, y), s, d, dur=u) for x, y, s, d, u in [
+        (150, 315, 58, 0, 3.4), (503, 180, 46, 1.2, 2.8), (675, 472, 62, 2.0, 4.2), (235, 257, 26, .6, 2.4), (625, 66, 30, 1.7, 3.1), (740, 605, 34, 2.6, 3.7)])
+    slices = "".join(
+        f'<clipPath id="s{i}"><rect x="{ox - 60}" y="{y}" width="{size + 60}" height="{h}"/></clipPath>'
+        f'<g clip-path="url(#s{i})" class="gl" style="animation-delay:{d}s"><use href="#fig" x="{dx}"/></g>'
+        for i, (y, h, dx, d) in enumerate([(92, 16, -34, 0), (214, 34, 26, .06), (330, 10, -52, .1), (392, 22, 38, .03)]))
+
+    gx, gy = P(560, 330)
+    globe = "".join(f'<ellipse rx="{r}" ry="330"/>' for r in (60, 165, 250, 305, 330)) + "".join(
+        f'<path d="M{-(330 ** 2 - k * k) ** .5:.0f} {k}H{(330 ** 2 - k * k) ** .5:.0f}"/>' for k in (-260, -170, -80, 0, 80, 170, 260))
+    chips = ""
+    x = 48
+    for label, colour in (("CODE", SILVER), ("DESIGN", LIME), ("IMAGE", CYAN), ("VIDEO", MAGENTA)):
+        w = 26 + len(label) * 13
+        chips += (f'<rect x="{x}" y="372" width="{w}" height="36" fill="{INK}" stroke="{colour}" stroke-width="2"/>'
+                  f'<text class="m" font-weight="700" font-size="20" x="{x + w / 2}" y="397" text-anchor="middle" fill="{colour}">{label}</text>')
+        x += w + 10
+
+    body = f"""<defs>{EYE_DEFS}<image id="fig" x="{ox}" y="0" width="{size}" height="{size}" href="{uri(figure, 78)}"/></defs>
+{dither_sky(W, H, COBALT, ELECTRIC, power=2.8)}
+<g transform="translate({gx} {gy}) rotate(-28)"><g fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.2">{globe}</g></g>
+<circle class="orb" cx="{gx}" cy="{gy}" r="352" fill="none" stroke="{LIME}" stroke-width="2.5" stroke-dasharray="3 15"/>
+<use href="#fig"/>{irises}<g fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round">{tears}</g>{slices}{glints}
+<g fill="#fff"><path d="M48 58h118v3H48z"/><text class="m" font-size="20" x="48" y="48" font-weight="700">COMPASS SOLUTIONS</text>
+<text class="m" font-size="20" x="48" y="92">compasssolutions.io</text></g>
+<g class="d" fill="#fff" font-size="43"><text x="46" y="180">FULL-STACK</text><text x="46" y="234">CODE. DESIGN.</text>
+<text x="46" y="288">IMAGE + VIDEO</text><text x="46" y="342">GENERATION.</text></g>{chips}
+<g class="j" font-size="30" fill="{LIME}">{"".join(f'<text x="1236" y="{52 + i * 36}" text-anchor="middle">{k}</text>' for i, k in enumerate("液体金属"))}</g>
+{word}{"".join(eye(x, y + wy, 34, i * .12) for i, (x, y) in enumerate(eyes))}
+{star(60, wy + 48, 40, .4)}{star(1218, wy + 96, 46, 1.6, dur=3.6)}{star(640, wy + 40, 26, 2.2, LIME, 2.6)}
+<rect x="1.5" y="1.5" width="{W - 3}" height="{H - 3}" fill="none" stroke="{INK}" stroke-width="3"/>"""
+    css += EYE_CSS + ("@keyframes hue{to{filter:hue-rotate(360deg)}}.hue{animation:hue 6s linear infinite}"
+                      ".tear{stroke-dasharray:22 400;animation:tear 3.4s ease-in infinite}@keyframes tear{from{stroke-dashoffset:22}to{stroke-dashoffset:-240}}"
+                      ".gl{opacity:0;animation:gl 5.5s steps(1) infinite}@keyframes gl{0%,90%{opacity:0}91%{opacity:1}92.5%{opacity:0}94%{opacity:1}96%{opacity:0}}"
+                      f".orb{{transform-origin:{gx}px {gy}px;animation:orb 60s linear infinite}}@keyframes orb{{to{{transform:rotate(360deg)}}}}")
+    return svg(W, H, "VINSTROOM. Full-stack code, design, image and video generation.", body, css, ALL_FONTS)
+
+
+def ticker():
+    W, H = 1280, 58
+    items = ["DESIGN SYSTEMS", "IMAGE GENERATION", "VIDEO GENERATION", "MOTION", "WEB", "MOBILE", "AUTOMATION", "CRM"]
+    x, row = 0, ""
+    for item in items:
+        row += f'<path d="{STAR}" transform="translate({x + 24} 29) scale(.15)"/><text x="{x + 52}" y="38">{item}</text>'
+        x += 52 + len(item) * 22 + 24
+    css = f"@keyframes run{{to{{transform:translateX(-{x}px)}}}}.run{{animation:run 32s linear infinite}}"
+    # textLength pins each label so the loop length is exact whatever the glyph widths are.
+    for item in items:
+        row = row.replace(f'">{item}<', f'" textLength="{len(item) * 22}">{item}<')
+    body = (f'<rect width="{W}" height="{H}" fill="{LIME}"/><g class="d run" font-size="24" fill="{INK}">{row}<g transform="translate({x})">{row}</g></g>'
+            f'<path d="M0 2H{W}M0 {H - 2}H{W}" stroke="{INK}" stroke-width="4"/>')
+    return svg(W, H, ", ".join(items).lower(), body, css, ("michroma",))
+
+
+def lab():
+    W, H, B = 1280, 640, 384
+    cols = [32, 448, 864]
+    top = 100
+    # Image: noise resolving into the avatar's eye, coarse blocks first.
+    src = np.asarray(Image.fromarray(AVATAR[150:570, 190:610]).resize((B, B), Image.LANCZOS)).astype(float)
+    rng = np.random.default_rng(7)
+    denoise = []
+    for i, block in enumerate([48, 48, 32, 24, 16, 12, 8, 4, 2, 1, 1, 1, 1, 1]):
+        n = B // block
+        small = np.asarray(Image.fromarray(src.astype("uint8")).resize((n, n), Image.BOX)).astype(float)
+        static = rng.integers(0, 2, (n, n, 3)) * 255.0
+        keep = min(1, (i / 9) ** .8)
+        mixed = np.where(rng.random((n, n, 1)) < keep, small, static)
+        denoise.append(np.asarray(Image.fromarray(mixed.astype("uint8")).resize((B, B), Image.NEAREST)))
+    css1, image = sprite("dn", denoise, cols[1], top, B, B, 4.2, 62, 1)
+    # Video: chrome metaballs on a closed orbit.
+    frames, n = [], 24
+    yy, xx = np.mgrid[0:B, 0:B].astype(np.float32)
+    for i in range(n):
+        t, field = i / n, np.zeros((B, B), np.float32)
+        for k in range(6):
+            a = c.TAU * (t * (1 if k % 2 else -1) + k / 6)
+            px, py = B / 2 + np.cos(a) * (72 + 13 * k), B / 2 + np.sin(a * (2 if k == 4 else 1) + k) * (62 + 13 * k)
+            field += (33 - 2.6 * k + 14 * (k == 0)) ** 2 / ((xx - px) ** 2 + (yy - py) ** 2 + 60)
+        dist = (1 - np.sqrt(np.clip(field, 0, None))) * 62
+        grid = np.where(c.dither(np.clip((yy / B) ** 1.5 * .8, 0, 1), 4)[..., None], rgb("#5a0a48"), rgb("#170414"))
+        rgba = metal(dist, 40, t, outline=5, seed=21, warp=.13)
+        a = rgba[..., 3:] / 255
+        frames.append(rgba[..., :3] * a + grid * (1 - a))
+    css2, video = sprite("vd", frames, cols[2], top, B, B, 2.4, 66, 1)
+
+    # Design: a star under construction, handles and all.
+    cx, cy = cols[0] + B / 2, top + B / 2 - 24
+    grid = "".join(f"M{cols[0] + g} {top}v{B}M{cols[0]} {top + g}h{B}" for g in range(32, B, 32))
+    curve = "M0-100C4-22 22-4 100 0C22 4 4 22 0 100C-4 22-22 4-100 0C-22-4-4-22 0-100Z"
+    handles = ""
+    for a in range(0, 360, 90):
+        handles += (f'<g transform="rotate({a})"><path d="M0-138L5-30M0-138L-5-30" stroke="{CYAN}" stroke-width="1.6"/>'
+                    f'<circle cx="5" cy="-30" r="4" fill="{CYAN}"/><circle cx="-5" cy="-30" r="4" fill="{CYAN}"/>'
+                    f'<rect x="-6" y="-144" width="12" height="12" fill="{INK}" stroke="#fff" stroke-width="2"/></g>')
+    swatches = "".join(f'<rect x="{cols[0] + i * 64}" y="{top + B - 52}" width="64" height="52" fill="{k}"/>'
+                       for i, k in enumerate((COBALT, SILVER, CYAN, MAGENTA, LIME, INK)))
+    design = (f'<path d="{grid}" stroke="{ELECTRIC}" stroke-opacity=".28" fill="none"/>'
+              f'<g transform="translate({cx} {cy})" fill="none"><circle r="138" stroke="{STEEL}" stroke-dasharray="4 6"/><circle r="50" stroke="{STEEL}" stroke-dasharray="4 6"/>'
+              f'<path d="M-166 0H166M0-166V166" stroke="{STEEL}" stroke-dasharray="2 6"/>'
+              f'<g transform="scale(1.38)"><path class="fill" d="{curve}" fill="url(#holo)"/><path class="draw" pathLength="100" d="{curve}" stroke="{LIME}" stroke-width="2"/></g>{handles}</g>{swatches}')
+
+    def head(i, title, jp, colour, line1, line2):
+        x = cols[i]
+        return (f'<text class="d" x="{x}" y="70" font-size="34" fill="{colour}">{title}</text>'
+                f'<text class="j" x="{x + B}" y="70" font-size="26" fill="{STEEL}" text-anchor="end">{jp}</text>'
+                f'<g class="m" font-size="20.5" fill="{SILVER}"><text x="{x}" y="{top + B + 74}">{line1}</text><text x="{x}" y="{top + B + 102}">{line2}</text></g>'
+                f'<rect x="{x}" y="{top}" width="{B}" height="{B}" fill="none" stroke="{colour}" stroke-width="3"/>')
+
+    y = top + B + 24
+    bars = (f'<g transform="translate({cols[1]} {y})"><rect width="{B}" height="10" fill="#23232b"/><rect class="load" width="{B}" height="10" fill="{CYAN}"/></g>'
+            f'<g transform="translate({cols[2]} {y})"><path d="M0 5H{B}" stroke="#4a4a58" stroke-width="2"/>'
+            + "".join(f'<path d="M{k} -3l8 8l-8 8l-8-8z" fill="{MAGENTA}"/>' for k in (8, 100, 164, 268, 376))
+            + f'<rect class="head" x="-2" y="-8" width="4" height="26" fill="#fff"/></g>'
+            f'<path d="M{cols[0]} {y + 5}h{B}M{cols[0]} {y - 2}v14M{cols[0] + B} {y - 2}v14" stroke="{LIME}" stroke-width="2"/>')
+    css = css1 + css2 + (
+        f".dn{{transform:translateY(-{B * 13}px)}}"  # resting frame when motion is reduced
+        "@keyframes load{0%{transform:scaleX(0)}64%,100%{transform:scaleX(1)}}.load{animation:load 4.2s steps(14) infinite}"
+        f"@keyframes head{{to{{transform:translateX({B}px)}}}}.head{{animation:head 2.4s linear infinite}}"
+        ".draw{stroke-dasharray:100;animation:draw 6s ease-in-out infinite}@keyframes draw{0%{stroke-dashoffset:100}45%,100%{stroke-dashoffset:0}}"
+        ".fill{animation:fill 6s infinite}@keyframes fill{0%,42%{opacity:0}56%,94%{opacity:1}100%{opacity:0}}")
+    body = (f'<defs><linearGradient id="holo" x1="0" y1="0" x2="1" y2="1"><stop stop-color="{CYAN}"/><stop offset=".3" stop-color="#fff"/><stop offset=".5" stop-color="{MAGENTA}"/>'
+            f'<stop offset=".72" stop-color="{LIME}"/><stop offset="1" stop-color="{ELECTRIC}"/></linearGradient></defs><rect width="{W}" height="{H}" fill="{INK}"/>{design}{image}{video}{bars}'
+            + head(0, "DESIGN", "設計", LIME, "Identity, interfaces and", "design systems, in vector.")
+            + head(1, "IMAGE", "画像", CYAN, "AI image generation, taken", "from noise to final asset.")
+            + head(2, "VIDEO", "映像", MAGENTA, "AI clips, loops and motion,", "directed frame by frame."))
+    return svg(W, H, "Design: identity, interfaces and design systems. Image: AI image generation. Video: AI clips, loops and motion.", body, css, ALL_FONTS)
+
+
+def systems():
+    rows = [("BUSINESS SYSTEMS", "Custom CRMs, invoicing, scheduling and reporting"),
+            ("MOBILE", "Native Android apps in Kotlin for field teams"),
+            ("AUTOMATION", "Bots, scrapers and cron jobs that do the boring work"),
+            ("WEB", "Fast multilingual sites built to load and convert"),
+            ("INFRA", "CI/CD, monitoring and backups. We deploy what we build")]
+    W, rh = 1280, 84
+    H = rh * len(rows) + 6
+    body = dither_sky(W, H, COBALT, "#2F6FDB")
+    for i, (name, text) in enumerate(rows):
+        y = 3 + i * rh
+        body += (f'<path d="M0 {y}H{W}" stroke="{INK}" stroke-width="3"/>' + star(44, y + rh / 2, 22, i * .5, LIME)
+                 + f'<text class="d" x="84" y="{y + 52}" font-size="27" fill="#fff">{name}</text>'
+                   f'<text class="m" x="540" y="{y + 51}" font-size="21.5" fill="#fff">{escape(text)}</text>')
+    body += (f'<path class="scan" d="M0 0H{W}V{rh}H0Z" fill="#fff" opacity=".14"/>'
+             f'<rect x="1.5" y="1.5" width="{W - 3}" height="{H - 3}" fill="none" stroke="{INK}" stroke-width="3"/><path d="M514 0V{H}" stroke="{INK}" stroke-width="3"/>')
+    css = f"@keyframes scan{{to{{transform:translateY({rh * len(rows)}px)}}}}.scan{{animation:scan 7.5s steps({len(rows)}) infinite}}"
+    return svg(W, H, ". ".join(f"{a}: {b}" for a, b in rows).replace("&", "&amp;"), body, css)
+
+
+def card(mark, name, lines, lang, colour, seed):
+    W, H, B = 640, 250, 220
+    field, _, _ = c.word_field([mark], B, B, 132, 44, 44)
+    n = 12
+    css, art = sprite("mk", [metal(field, 15, i / n, outline=5, seed=seed) for i in range(n)], 12, 15, B, B, 1.8, 66)
+    body = (f'<rect width="{W}" height="{H}" fill="{INK}"/><svg width="244" height="{H}">{dither_sky(244, H, COBALT, ELECTRIC)}</svg>{art}'
+            f'<text class="d" x="268" y="62" font-size="{25 if len(name) < 14 else 20}" fill="#fff">{name}</text>'
+            + "".join(f'<text class="m" x="268" y="{104 + i * 30}" font-size="21" fill="{SILVER}">{escape(l)}</text>' for i, l in enumerate(lines))
+            + f'<rect x="268" y="204" width="14" height="14" fill="{colour}"/><text class="m" font-weight="700" x="292" y="218" font-size="20" fill="{colour}">{lang}</text>'
+            + star(604, 212, 24, seed * .3, colour) + f'<rect x="1.5" y="1.5" width="{W - 3}" height="{H - 3}" fill="none" stroke="{colour}" stroke-width="3"/>')
+    return svg(W, H, f"{name}: {' '.join(lines)} {lang}", body, css)
+
+
+def footer():
+    W, H = 1280, 210
+    body = (f"<defs>{EYE_DEFS}</defs>" + dither_sky(W, H, INK, COBALT, power=.8)
+            + eye(120, 105, 44, 0) + eye(1160, 105, 44, .12)
+            + f'<text class="d" x="640" y="104" font-size="38" fill="#fff" text-anchor="middle">COMPASSSOLUTIONS.IO</text>'
+              f'<text class="m" x="640" y="148" font-size="23" fill="#fff" text-anchor="middle">Got something to build? Start there.</text>'
+            + star(236, 52, 30, .2) + star(1050, 160, 34, 1.4, LIME) + star(300, 168, 18, 2.1, CYAN) + star(988, 44, 20, .9, MAGENTA))
+    return svg(W, H, "compasssolutions.io", body, EYE_CSS)
+
+
+ASSETS = {
+    "hero": hero, "ticker": ticker, "lab": lab, "systems": systems, "footer": footer,
+    "card-swarm-hub": lambda: card("hub", "SWARM HUB", ["Isolated browser profiles,", "live transcription and", "AI chat personas"], "TypeScript", CYAN, 3),
+    "card-livenow": lambda: card("clock", "LIVE NOW", ["Android app that blocks", "distractions and runs", "your tasks and alarms"], "Kotlin", MAGENTA, 5),
+    "card-rook": lambda: card("rook", "ROLLERBLADES ROOK", ["Sliding-puzzle engine:", "a rook that glides until", "something stops it"], "Lua", LIME, 8),
+    "card-signal-loom": lambda: card("loom", "SIGNAL LOOM", ["Webhook and event-stream", "router with retries and", "delivery logs"], "TypeScript", SILVER, 12),
 }
 
-
-def figlet_shapes(text, x0, y0, cw, ch):
-    rows = [r for r in pyfiglet.figlet_format(text, font="ansi_shadow", width=300).split("\n") if r.strip()]
-    rects, paths = [], []
-    for r, row in enumerate(rows):
-        c = 0
-        while c < len(row):
-            if row[c] == "█":
-                start = c
-                while c < len(row) and row[c] == "█":
-                    c += 1
-                rects.append(f'<rect x="{x0 + start * cw:.1f}" y="{y0 + r * ch:.1f}" width="{(c - start) * cw + 0.6:.1f}" height="{ch + 0.6:.1f}"/>')
-                continue
-            for seg in BOX.get(row[c], []):
-                pts = " L ".join(f"{x0 + (c + px) * cw:.1f} {y0 + (r + py) * ch:.1f}" for px, py in seg)
-                paths.append(f"M {pts}")
-            c += 1
-    width = max(len(r.rstrip()) for r in rows) * cw
-    return "".join(rects), " ".join(paths), width, len(rows) * ch
-
-
-def banner():
-    W, H = 1000, 320
-    word = "VINSTROOM"
-    cw, ch = 17, 26
-    _, _, art_w, art_h = figlet_shapes(word, 0, 0, cw, ch)
-    max_w = W - 96
-    if art_w > max_w:
-        scale = max_w / art_w
-        cw *= scale
-        ch *= scale
-        _, _, art_w, art_h = figlet_shapes(word, 0, 0, cw, ch)
-    x0 = (W - art_w) / 2
-    y0 = max(52, (H - art_h - 78) / 2)
-    rects, paths, _, _ = figlet_shapes(word, x0, y0, cw, ch)
-    sub_y = y0 + art_h + 48
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-<defs>
-  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="{HOT}"/><stop offset="0.5" stop-color="{PINK}"/><stop offset="1" stop-color="{DEEP}"/>
-  </linearGradient>
-  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
-    <path d="M24 0H0V24" fill="none" stroke="{PINK}" stroke-opacity="0.07"/>
-  </pattern>
-  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
-    <rect width="4" height="1" fill="#000" fill-opacity="0.35"/>
-  </pattern>
-  <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="{PINK}" stop-opacity="0"/><stop offset="0.5" stop-color="{PINK}" stop-opacity="0.12"/><stop offset="1" stop-color="{PINK}" stop-opacity="0"/>
-  </linearGradient>
-  <filter id="glow" x="-10%" y="-30%" width="120%" height="160%">
-    <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>
-  <clipPath id="frame"><rect width="{W}" height="{H}" rx="14"/></clipPath>
-</defs>
-<style>
-  .art {{ animation: flicker 6s infinite steps(1); }}
-  .gl1 {{ animation: g1 4.5s infinite steps(1); opacity: 0; }}
-  .gl2 {{ animation: g2 4.5s infinite steps(1); opacity: 0; }}
-  .bar {{ animation: sweep 5s linear infinite; }}
-  .cur {{ animation: blink 1s infinite steps(1); }}
-  .t {{ font-family: {MONO}; }}
-  @keyframes flicker {{ 0%,100% {{opacity:1}} 41% {{opacity:.75}} 42% {{opacity:1}} 77% {{opacity:.85}} 78% {{opacity:1}} }}
-  @keyframes g1 {{ 0%,88%,100% {{opacity:0; transform:translate(0,0)}} 89% {{opacity:.8; transform:translate(-7px,2px)}} 91% {{opacity:.6; transform:translate(5px,-3px)}} 93% {{opacity:0}} }}
-  @keyframes g2 {{ 0%,88%,100% {{opacity:0; transform:translate(0,0)}} 89% {{opacity:.7; transform:translate(6px,-2px)}} 91% {{opacity:.5; transform:translate(-4px,3px)}} 93% {{opacity:0}} }}
-  @keyframes sweep {{ from {{transform:translateY(-120px)}} to {{transform:translateY({H + 40}px)}} }}
-  @keyframes blink {{ 0%,49% {{opacity:1}} 50%,100% {{opacity:0}} }}
-</style>
-<g clip-path="url(#frame)">
-  <rect width="{W}" height="{H}" fill="{BG}"/>
-  <rect width="{W}" height="{H}" fill="url(#grid)"/>
-  <g class="gl1" fill="{CYAN}">{rects}</g>
-  <g class="gl2" fill="{PINK}">{rects}</g>
-  <g class="art" filter="url(#glow)">
-    <path d="{paths}" fill="none" stroke="{DEEP}" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"/>
-    <g fill="url(#g)">{rects}</g>
-  </g>
-  <text class="t" x="{W / 2}" y="{sub_y}" text-anchor="middle" font-size="20" fill="{TEXT}">
-    <tspan fill="{PINK}">&gt;</tspan> full-stack developer <tspan fill="{PINK}">//</tspan> compass solutions <tspan class="cur" fill="{PINK}">&#9608;</tspan>
-  </text>
-  <text class="t" x="24" y="30" font-size="12" fill="{DIM}">[ SYS://VINSTROOM ]</text>
-  <text class="t" x="{W - 24}" y="30" font-size="12" fill="{DIM}" text-anchor="end">BUILD 2026.10 · UTC-3</text>
-  <circle class="cur" cx="30" cy="{H - 26}" r="4" fill="{PINK}"/>
-  <text class="t" x="42" y="{H - 22}" font-size="12" fill="{DIM}">STATUS: <tspan fill="{PINK}">ONLINE</tspan></text>
-  <text class="t" x="{W - 24}" y="{H - 22}" font-size="12" fill="{DIM}" text-anchor="end">CRMs · BOTS · AUTOMATION · INFRA</text>
-  <rect class="bar" width="{W}" height="120" fill="url(#bar)"/>
-  <rect width="{W}" height="{H}" fill="url(#scan)"/>
-</g>
-<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="14" fill="none" stroke="{PINK}" stroke-opacity="0.45" stroke-width="1.5"/>
-</svg>
-"""
-
-
-def ascii_planet(cols=50, rows=25, cell_ratio=15.5 / 8.2):
-    """A shaded ASCII 'dot' with a tilted ring, lit from the top-left."""
-    cx, cy = cols / 2 - 0.5, rows / 2 - 0.5
-    ry = 8.8
-    rx = ry * cell_ratio
-    ramp = ".,:-=+*#%@"
-    light = (-0.55, -0.6, 0.58)
-    norm = math.sqrt(sum(v * v for v in light))
-    lx, ly, lz = (v / norm for v in light)
-    tilt, a, b = math.radians(-16), 1.5, 0.42
-    shades = [DARK, DEEP, DEEP, PINK, PINK, PINK, HOT, HOT, "#ffc2e0", "#ffffff"]
-    grid = []
-    for r in range(rows):
-        line = []
-        for c in range(cols):
-            x, y = (c - cx) / rx, (r - cy) / ry
-            xr = x * math.cos(tilt) - y * math.sin(tilt)
-            yr = x * math.sin(tilt) + y * math.cos(tilt)
-            d = math.sqrt((xr / a) ** 2 + (yr / b) ** 2)
-            inside = x * x + y * y <= 1
-            cell = None
-            if inside:
-                z = math.sqrt(max(0.0, 1 - x * x - y * y))
-                diffuse = max(0.0, x * lx + y * ly + z * lz)
-                spec = max(0.0, 2 * diffuse * z - lz) ** 18
-                v = min(0.999, 0.06 + 0.8 * diffuse + 0.6 * spec)
-                i = int(v * len(ramp))
-                cell = (ramp[i], shades[i])
-            if 0.80 < d < 1.12 and (yr > 0 or not inside):
-                cell = ("=", CYAN) if 0.9 < d < 1.02 else ("-", "#00a8b5")
-            line.append(cell)
-        grid.append(line)
-    return [row for row in grid if any(row)]
-
-
-def neofetch():
-    W, H = 1000, 500
-    cw, lh = 8.2, 15.5
-    planet = ascii_planet()
-    ax, ay = 30, 112 + (16 * 22 - len(planet) * lh) / 2 + 10
-    avatar = []
-    for r, line in enumerate(planet):
-        c = 0
-        while c < len(line):
-            if not line[c]:
-                c += 1
-                continue
-            start, color = c, line[c][1]
-            while c < len(line) and line[c] and line[c][1] == color:
-                c += 1
-            text = escape("".join(cell[0] for cell in line[start:c]))
-            avatar.append(
-                f'<text x="{ax + start * cw:.1f}" y="{ay + r * lh:.1f}" fill="{color}" '
-                f'textLength="{(c - start) * cw:.1f}" lengthAdjust="spacing">{text}</text>'
-            )
-
-    info = [
-        ("Host", "Compass Solutions · US-based agency"),
-        ("Role", "Full-Stack Developer"),
-        ("Uptime", "on GitHub since 2022"),
-        ("Shell", "bash + way too many cron jobs"),
-        ("Languages", "TypeScript · JavaScript · Python · Kotlin · SQL"),
-        ("Frontend", "Next.js · React · Tailwind · Three.js"),
-        ("Backend", "Node.js · Express · Prisma"),
-        ("Data", "PostgreSQL · SQLite · Supabase"),
-        ("Mobile", "Android (Kotlin)"),
-        ("Automation", "Playwright · Telegram bots · scrapers"),
-        ("Infra", "Nginx · PM2 · GitHub Actions"),
-        ("Focus", "CRMs · bots · dashboards · automation"),
-        ("Web", "compasssolutions.io"),
-    ]
-    ix, iy, step = 455, 112, 22
-    lines = [
-        f'<text x="{ix}" y="{iy}" class="l" style="animation-delay:.2s"><tspan fill="{PINK}" font-weight="700">vinstroom</tspan><tspan fill="{TEXT}">@</tspan><tspan fill="{PINK}" font-weight="700">compass</tspan></text>',
-        f'<text x="{ix}" y="{iy + step}" class="l" style="animation-delay:.3s" fill="{DIM}">──────────────────────</text>',
-    ]
-    for i, (key, value) in enumerate(info, start=2):
-        lines.append(
-            f'<text x="{ix}" y="{iy + i * step}" class="l" style="animation-delay:{0.2 + i * 0.12:.2f}s">'
-            f'<tspan fill="{PINK}" font-weight="700">{escape(key)}</tspan><tspan fill="{TEXT}">: {escape(value)}</tspan></text>'
-        )
-    py = iy + (len(info) + 2) * step + 4
-    palette = [BG, DARK, DEEP, PINK, HOT, CYAN, TEXT, "#ffffff"]
-    swatches = "".join(
-        f'<rect x="{ix + i * 30}" y="{py}" width="26" height="16" rx="2" fill="{c}" stroke="#30363d"/>' for i, c in enumerate(palette)
-    )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-<style>
-  .t {{ font-family: {MONO}; font-size: 14px; }}
-  .a text {{ font-family: {MONO}; font-size: 13px; font-weight: 700; }}
-  .l {{ animation: in .35s ease-out both; }}
-  .a {{ animation: pulse 4s ease-in-out infinite; }}
-  .cur {{ animation: blink 1s infinite steps(1); }}
-  @keyframes in {{ from {{opacity:0; transform:translateX(-6px)}} to {{opacity:1; transform:none}} }}
-  @keyframes pulse {{ 0%,100% {{opacity:1}} 50% {{opacity:.82}} }}
-  @keyframes blink {{ 0%,49% {{opacity:1}} 50%,100% {{opacity:0}} }}
-</style>
-<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="12" fill="#0d1117" stroke="#30363d"/>
-<path d="M1 13 a12 12 0 0 1 12 -12 H{W - 13} a12 12 0 0 1 12 12 V38 H1 Z" fill="#161b22"/>
-<circle cx="24" cy="20" r="6" fill="#ff5f57"/><circle cx="44" cy="20" r="6" fill="#febc2e"/><circle cx="64" cy="20" r="6" fill="#28c840"/>
-<text class="t" x="{W / 2}" y="25" text-anchor="middle" fill="{DIM}" font-size="13">vinstroom@compass: ~</text>
-<text class="t" x="34" y="72"><tspan fill="{PINK}" font-weight="700">vinstroom@compass</tspan><tspan fill="{TEXT}">:~$&#160;</tspan><tspan fill="#ffffff">neofetch</tspan></text>
-<g class="a">{''.join(avatar)}</g>
-<g class="t">{''.join(lines)}{swatches}</g>
-<text class="t" x="34" y="{H - 24}"><tspan fill="{PINK}" font-weight="700">vinstroom@compass</tspan><tspan fill="{TEXT}">:~$&#160;</tspan><tspan class="cur" fill="{PINK}">&#9608;</tspan></text>
-</svg>
-"""
-
-
-def about():
-    items = [
-        ("BUSINESS SYSTEMS", "custom CRMs, invoicing, scheduling and reporting built around real operations"),
-        ("MOBILE", "native Android apps in Kotlin that put field teams on the same backend"),
-        ("AUTOMATION", "bots, scrapers and cron jobs that watch, notify and do the boring work"),
-        ("WEB", "fast multilingual sites designed to load instantly and convert"),
-        ("INFRA", "CI/CD, monitoring and backups. I deploy what I build"),
-    ]
-    W, top, row = 1000, 98, 58
-    H = top + len(items) * row + 62
-    rows = []
-    for i, (title, desc) in enumerate(items):
-        y = top + i * row
-        delay = 0.25 + i * 0.15
-        rows.append(
-            f'<g class="l" style="animation-delay:{delay:.2f}s">'
-            f'<rect x="34" y="{y}" width="3" height="{row - 18}" fill="{PINK}"/>'
-            f'<text x="52" y="{y + 26}" fill="{PINK}" font-weight="700">[{i + 1:02d}]</text>'
-            f'<text x="110" y="{y + 26}" fill="#ffffff" font-weight="700">{escape(title)}</text>'
-            f'<text x="290" y="{y + 26}" fill="{TEXT}">{escape(desc)}</text>'
-            + (f'<line x1="52" y1="{y + row - 9}" x2="{W - 34}" y2="{y + row - 9}" stroke="#21262d" stroke-dasharray="3 5"/>'
-               if i < len(items) - 1 else "")
-            + "</g>"
-        )
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
-<style>
-  .t {{ font-family: {MONO}; font-size: 14px; }}
-  .l {{ animation: in .4s ease-out both; }}
-  .cur {{ animation: blink 1s infinite steps(1); }}
-  @keyframes in {{ from {{opacity:0; transform:translateX(-8px)}} to {{opacity:1; transform:none}} }}
-  @keyframes blink {{ 0%,49% {{opacity:1}} 50%,100% {{opacity:0}} }}
-</style>
-<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="12" fill="#0d1117" stroke="#30363d"/>
-<path d="M1 13 a12 12 0 0 1 12 -12 H{W - 13} a12 12 0 0 1 12 12 V38 H1 Z" fill="#161b22"/>
-<circle cx="24" cy="20" r="6" fill="#ff5f57"/><circle cx="44" cy="20" r="6" fill="#febc2e"/><circle cx="64" cy="20" r="6" fill="#28c840"/>
-<text class="t" x="{W / 2}" y="25" text-anchor="middle" fill="{DIM}" font-size="13">~/about.txt</text>
-<g class="t">
-<text x="34" y="72"><tspan fill="{PINK}" font-weight="700">vinstroom@compass</tspan><tspan fill="{TEXT}">:~$&#160;</tspan><tspan fill="#ffffff">cat about.txt</tspan></text>
-{''.join(rows)}
-<text x="34" y="{H - 24}"><tspan fill="{PINK}" font-weight="700">vinstroom@compass</tspan><tspan fill="{TEXT}">:~$&#160;</tspan><tspan class="cur" fill="{PINK}">&#9608;</tspan></text>
-</g>
-</svg>
-"""
-
-
-def main():
-    ASSETS.mkdir(exist_ok=True)
-    (ASSETS / "banner.svg").write_text(banner(), encoding="utf-8")
-    (ASSETS / "neofetch.svg").write_text(neofetch(), encoding="utf-8")
-    (ASSETS / "about.svg").write_text(about(), encoding="utf-8")
-    print("wrote", ", ".join(p.name for p in ASSETS.glob("*.svg")))
-
-
 if __name__ == "__main__":
-    main()
+    OUT.mkdir(exist_ok=True)
+    for asset in sys.argv[1:] or ASSETS:
+        path = OUT / f"{asset}.svg"
+        path.write_text(ASSETS[asset](), encoding="utf-8", newline="\n")
+        print(f"{path.name}: {path.stat().st_size / 1024:.0f} KB")
