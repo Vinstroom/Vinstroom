@@ -1,42 +1,41 @@
 # ✦ VINSTROOM design system
 
-Y2K acid graphics seen from inside the tool: ink canvas, neon frames, vector handles, dither and liquid chrome.
-The DESIGN / IMAGE / VIDEO panel (`assets/lab.svg`) is the reference: when in doubt, match it.
+Y2K acid graphics with restraint: ink canvas, big flat type, one lime accent, cobalt dither.
+Colour and movement are saved for one place, the DESIGN / IMAGE / VIDEO panel (`assets/lab.svg`). Everything around it stays quiet so it can be loud.
 
 ## Colour
 
 | Token | Hex | Use |
 |---|---|---|
 | Ink | `#09090B` | Main ground, outlines, text on neon |
-| Cobalt | `#1B56B8` | Ground behind chrome |
+| Cobalt | `#1B56B8` | Dithered horizon in the hero and footer |
 | Electric | `#3F86F5` | Dither pixels over cobalt, wireframe lines |
 | Silver | `#E2E8F0` | Text on ink, badges |
-| Cyan | `#00F0FF` | Accent: image |
-| Magenta | `#FF00AA` | Accent: video |
-| Lime | `#CCFF00` | Accent: design, highest value in charts |
+| Lime | `#CCFF00` | The accent. One use per block |
+| Cyan | `#00F0FF` | Lab panel (image) and charts only |
+| Magenta | `#FF00AA` | Lab panel (video) only |
 
 Neon carries text only on ink, or as a ground under ink text.
 The full spectrum belongs to chrome, never to type.
 
 ## Type
 
-- **Michroma**: the wordmark, headlines and names. Always flat, never chrome. The wordmark may show its real anchors and handles.
+- **Michroma**: the wordmark, headlines and names. Always flat, never chrome.
 - **Space Mono**: everything you read. 20px minimum in a 1280px canvas.
-- **DotGothic16**: short Japanese labels.
+- **DotGothic16**: short Japanese labels, lab panel only.
 
 ## Material
 
-- **Panels**: a 32px grid inside a 3px neon frame, with a drawing that shows the thing working. No decoration without a subject.
-- **Chrome**: only as liquid drops or objects. Bright sky, white, then a hard black horizon. An oil-slick film shifts phase per colour channel, stronger in some patches than others.
+- **Still panels**: ink ground, white type, hairline dividers, no frames. Icons are 16×16 one-bit pixels.
+- **Chrome**: lab panel only, as liquid drops or objects. Bright sky, white, then a hard black horizon. An oil-slick film shifts phase per colour channel, stronger in some patches than others.
 - **Dither**: gradients and crops break into an 8×8 Bayer pattern. No soft fades, blurs or glows.
-- **Frames**: 3px hard outlines, square corners, no shadows.
-- **Sparkles (✦)**: four thin points, placed where light would really hit. They swell and vanish.
+- **Frames**: lab panel only. 3px hard outlines, square corners, no shadows.
+- **Sparkle (✦)**: one per block at most, still.
 
 ## Motion
 
-- Chrome flows on 12 to 24 stepped frames, like animation shot on twos.
-- Drawings loop through one real action: a deal moves, a build passes, a cursor clicks.
-- Glitch is rare: two brief colour offsets every 9 seconds.
+- Only the lab panel and the ticker above it move. Nothing else does.
+- Chrome flows on stepped frames, like animation shot on twos.
 - Every loop is seamless, and everything stops under `prefers-reduced-motion`.
 
 ## Prompt vocabulary

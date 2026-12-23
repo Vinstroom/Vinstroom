@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hero.svg" alt="VINSTROOM drawn as vector outlines above drops of liquid chrome and a four-track timeline. Full-stack code, design, image and video generation." width="100%" />
+<img src="assets/hero.svg" alt="VINSTROOM. Code, design, image and video." width="100%" />
 <img src="assets/ticker.svg" alt="Design systems, image generation, video generation, motion, web, mobile, automation, CRM" width="100%" />
 
 <h3><code>░▒▓█ ✦ WHAT WE MAKE ✦ █▓▒░</code></h3>
@@ -26,23 +26,23 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-E2E8F0?style=flat-square&logo=kotlin&logoColor=09090B)
 ![Bash](https://img.shields.io/badge/Bash-E2E8F0?style=flat-square&logo=gnubash&logoColor=09090B)
 <br/>
-![Next.js](https://img.shields.io/badge/Next.js-CCFF00?style=flat-square&logo=nextdotjs&logoColor=09090B)
-![React](https://img.shields.io/badge/React-CCFF00?style=flat-square&logo=react&logoColor=09090B)
-![Tailwind](https://img.shields.io/badge/Tailwind-CCFF00?style=flat-square&logo=tailwindcss&logoColor=09090B)
-![Three.js](https://img.shields.io/badge/Three.js-CCFF00?style=flat-square&logo=threedotjs&logoColor=09090B)
-![Vite](https://img.shields.io/badge/Vite-CCFF00?style=flat-square&logo=vite&logoColor=09090B)
-![Android](https://img.shields.io/badge/Android-CCFF00?style=flat-square&logo=android&logoColor=09090B)
+![Next.js](https://img.shields.io/badge/Next.js-E2E8F0?style=flat-square&logo=nextdotjs&logoColor=09090B)
+![React](https://img.shields.io/badge/React-E2E8F0?style=flat-square&logo=react&logoColor=09090B)
+![Tailwind](https://img.shields.io/badge/Tailwind-E2E8F0?style=flat-square&logo=tailwindcss&logoColor=09090B)
+![Three.js](https://img.shields.io/badge/Three.js-E2E8F0?style=flat-square&logo=threedotjs&logoColor=09090B)
+![Vite](https://img.shields.io/badge/Vite-E2E8F0?style=flat-square&logo=vite&logoColor=09090B)
+![Android](https://img.shields.io/badge/Android-E2E8F0?style=flat-square&logo=android&logoColor=09090B)
 <br/>
-![Node.js](https://img.shields.io/badge/Node.js-66F6FF?style=flat-square&logo=nodedotjs&logoColor=09090B)
-![Express](https://img.shields.io/badge/Express-66F6FF?style=flat-square&logo=express&logoColor=09090B)
-![Prisma](https://img.shields.io/badge/Prisma-66F6FF?style=flat-square&logo=prisma&logoColor=09090B)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-66F6FF?style=flat-square&logo=postgresql&logoColor=09090B)
-![SQLite](https://img.shields.io/badge/SQLite-66F6FF?style=flat-square&logo=sqlite&logoColor=09090B)
-![Supabase](https://img.shields.io/badge/Supabase-66F6FF?style=flat-square&logo=supabase&logoColor=09090B)
+![Node.js](https://img.shields.io/badge/Node.js-E2E8F0?style=flat-square&logo=nodedotjs&logoColor=09090B)
+![Express](https://img.shields.io/badge/Express-E2E8F0?style=flat-square&logo=express&logoColor=09090B)
+![Prisma](https://img.shields.io/badge/Prisma-E2E8F0?style=flat-square&logo=prisma&logoColor=09090B)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-E2E8F0?style=flat-square&logo=postgresql&logoColor=09090B)
+![SQLite](https://img.shields.io/badge/SQLite-E2E8F0?style=flat-square&logo=sqlite&logoColor=09090B)
+![Supabase](https://img.shields.io/badge/Supabase-E2E8F0?style=flat-square&logo=supabase&logoColor=09090B)
 <br/>
-![Nginx](https://img.shields.io/badge/Nginx-FF00AA?style=flat-square&logo=nginx&logoColor=white)
-![PM2](https://img.shields.io/badge/PM2-FF00AA?style=flat-square&logo=pm2&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-FF00AA?style=flat-square&logo=githubactions&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-E2E8F0?style=flat-square&logo=nginx&logoColor=09090B)
+![PM2](https://img.shields.io/badge/PM2-E2E8F0?style=flat-square&logo=pm2&logoColor=09090B)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-E2E8F0?style=flat-square&logo=githubactions&logoColor=09090B)
 
 <h3><code>░▒▓█ ✦ SIGNAL ✦ █▓▒░</code></h3>
 

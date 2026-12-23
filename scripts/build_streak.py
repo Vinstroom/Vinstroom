@@ -7,7 +7,7 @@ import sys
 import urllib.request
 from datetime import date
 
-from theme import COBALT, CYAN, ELECTRIC, INK, LIME, SILVER, STEEL, star, svg
+from theme import COBALT, CYAN, ELECTRIC, INK, LIME, SILVER, STEEL, svg
 
 LEVEL_COLORS = {"FIRST_QUARTILE": COBALT, "SECOND_QUARTILE": ELECTRIC, "THIRD_QUARTILE": CYAN, "FOURTH_QUARTILE": LIME}
 
@@ -76,23 +76,20 @@ def render(total, days):
         count = day["contributionCount"]
         h = max(8, (base - top) * math.sqrt(count / peak)) if count else 3
         colour = LEVEL_COLORS.get(day["contributionLevel"], "#33333f")
-        bars += (f'<rect class="b" style="animation-delay:{i * 0.03:.2f}s" x="{left + i * slot + 3:.1f}" y="{base - h:.1f}" '
+        bars += (f'<rect x="{left + i * slot + 3:.1f}" y="{base - h:.1f}" '
                  f'width="{slot - 6:.1f}" height="{h:.1f}" fill="{colour}"><title>{day["date"]}: {count}</title></rect>')
 
     body = (f'<rect width="{W}" height="{H}" fill="{INK}"/>'
-            f'<path d="M426 0V214M852 0V214M0 214H{W}" stroke="{ELECTRIC}" stroke-width="2"/>'
-            + stat(40, "CONTRIBUTIONS", f"{total:,}", "", "in the last year", CYAN)
+            f'<path d="M40 214H1240" stroke="#2A2D38" stroke-width="2"/>'
+            + stat(40, "CONTRIBUTIONS", f"{total:,}", "", "in the last year", SILVER)
             + stat(466, "CURRENT STREAK", cur_len, unit(cur_len), cur_sub, LIME)
-            + stat(892, "LONGEST STREAK", long_len, unit(long_len), long_sub, CYAN)
+            + stat(892, "LONGEST STREAK", long_len, unit(long_len), long_sub, SILVER)
             + f'<text class="m" x="{left}" y="250" font-size="20" fill="{SILVER}">Last 30 days: {week} this week, peak {peak} in a day</text>'
-            + bars + star(794, 52, 30, 0.4, LIME)
+            + bars
             + f'<g class="m" font-size="18" fill="{STEEL}"><text x="{left}" y="418">{short(recent[0]["date"])}</text>'
-              f'<text x="{right}" y="418" text-anchor="end">today</text></g>'
-              f'<rect x="1.5" y="1.5" width="{W - 3}" height="{H - 3}" fill="none" stroke="{ELECTRIC}" stroke-width="3"/>')
-    css = ("@keyframes grow{from{transform:scaleY(0)}}"
-           ".b{transform-box:fill-box;transform-origin:bottom;animation:grow .5s steps(6) both}")
+              f'<text x="{right}" y="418" text-anchor="end">today</text></g>')
     label = f"{total:,} contributions in the last year. Current streak {cur_len}, longest {long_len}."
-    return svg(W, H, label, body, css)
+    return svg(W, H, label, body)
 
 
 def main():

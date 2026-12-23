@@ -17,14 +17,7 @@ def style(css="", fonts=("michroma", "mono", "mono-bold")):
         family, weight = (name.split("-")[0], 700 if name.endswith("bold") else 400)
         faces += f"@font-face{{font-family:{family};font-weight:{weight};src:url(data:font/woff2;base64,{data})}}"
     return (f"<style>{faces}.d{{font-family:michroma,sans-serif}}.m{{font-family:mono,monospace}}.j{{font-family:dot,sans-serif}}"
-            "@keyframes tw{0%,100%{transform:scale(.15) rotate(0)}45%,55%{transform:scale(1) rotate(20deg)}}"
-            ".tw{animation:tw 3s ease-in-out infinite}"
             f"{css}@media(prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>")
-
-
-def star(x, y, size, delay=0.0, fill="#fff", dur=3.0):
-    return (f'<g transform="translate({x} {y}) scale({size / 100:.3f})">'
-            f'<path class="tw" style="animation-delay:-{delay}s;animation-duration:{dur}s" d="{STAR}" fill="{fill}"/></g>')
 
 
 def svg(w, h, label, body, css="", fonts=("michroma", "mono", "mono-bold")):

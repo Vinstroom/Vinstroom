@@ -89,10 +89,6 @@ def fmt(value):
     return f"{value:.2f}".rstrip("0").rstrip(".")
 
 
-def opacity_steps(index, n):
-    return ";".join(fmt(0 if i < index else min((i - index) / 5, 1)) for i in range(n + 5))
-
-
 def rebuild_pie(group, stats):
     languages = stats["languages"][:5]
     other = stats["commits"] - sum(c for _, _, c in languages)
@@ -112,13 +108,11 @@ def rebuild_pie(group, stats):
     labels = ET.SubElement(group, Q("g"), transform=f"translate({fmt(radius * 2.1)}, 0)")
     for i, (name, color, _) in enumerate(languages):
         y = (i + offset) * (PIE_HEIGHT / row)
-        rect = ET.SubElement(labels, Q("rect"), x="0", y=fmt(y - font / 2), width=fmt(font), height=fmt(font),
-                             fill=color, **{"class": "stroke-bg", "stroke-width": "1px"})
-        ET.SubElement(rect, Q("animate"), attributeName="fill-opacity", values=opacity_steps(i, n), dur="3s", repeatCount="1")
+        ET.SubElement(labels, Q("rect"), x="0", y=fmt(y - font / 2), width=fmt(font), height=fmt(font),
+                      fill=color, **{"class": "stroke-bg", "stroke-width": "1px"})
         text = ET.SubElement(labels, Q("text"), x=fmt(font * 1.2), y=fmt(y),
                              **{"dominant-baseline": "middle", "class": "fill-fg", "font-size": f"{fmt(font)}px"})
         text.text = name
-        ET.SubElement(text, Q("animate"), attributeName="fill-opacity", values=opacity_steps(i, n), dur="3s", repeatCount="1")
 
     outer, inner = radius - margin, radius / 2
     pie = ET.SubElement(group, Q("g"), transform=f"translate({fmt(radius)}, {fmt(radius)})")
@@ -129,7 +123,6 @@ def rebuild_pie(group, stats):
                              style=f"fill: {color};", **{"class": "stroke-bg", "stroke-width": "2px"})
         title = ET.SubElement(path, Q("title"))
         title.text = f"{name} {count}"
-        ET.SubElement(path, Q("animate"), attributeName="fill-opacity", values=opacity_steps(i, n), dur="3s", repeatCount="1")
         start = end
 
 
